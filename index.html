@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Performance Lab | 影音成效分析與優化</title>
+    
+    <!-- 引入專業字體與 Icon -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+                    },
+                    colors: {
+                        brand: { 50: '#f0fdfa', 100: '#ccfbf1', 500: '#14b8a6', 600: '#0d9488', 900: '#134e4a' }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #f4f4f5;
+            color: #18181b;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .saas-card {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            border: 1px solid #e4e4e7;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+            margin-bottom: 2.5rem;
+            transition: box-shadow 0.3s ease;
+        }
+        .saas-card:hover { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05); }
+        .section-title { font-size: 1.5rem; font-weight: 800; color: #09090b; letter-spacing: -0.025em; margin-bottom: 0.5rem; }
+        .section-subtitle { font-size: 1rem; color: #52525b; margin-bottom: 2rem; line-height: 1.6; font-weight: 500; }
+        .input-field {
+            width: 100%; background-color: #fafafa; border: 1px solid #e4e4e7; border-radius: 0.5rem;
+            padding: 0.75rem 1rem; font-size: 0.95rem; color: #27272a; transition: all 0.2s; font-weight: 500;
+        }
+        .input-field:focus { outline: none; border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1); background-color: #ffffff; }
+        .btn-primary {
+            background-color: #18181b; color: #ffffff; padding: 0.75rem 1.5rem; border-radius: 0.5rem;
+            font-weight: 600; font-size: 0.95rem; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+        }
+        .btn-primary:hover:not(:disabled) { background-color: #27272a; transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+        
+        /* Funnel specifics */
+        .funnel-layer { transition: all 0.3s ease; cursor: pointer; position: relative; overflow: hidden; }
+        .funnel-layer:hover { transform: scale(1.02) translateX(5px); filter: brightness(1.1); box-shadow: 0 10px 20px -5px rgba(0,0,0,0.1); }
+        
+        .prompt-block {
+            background-color: #ffffff; color: #18181b; 
+            padding: 1.5rem; border-radius: 0.5rem; margin: 1.5rem 0; font-size: 0.9rem; line-height: 1.6;
+            position: relative; overflow-x: auto; border: 1px solid #e4e4e7; white-space: pre-wrap;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+        
+        .ai-content-box h3 { font-size: 1.25rem; font-weight: 800; color: #09090b; margin-top: 1.75rem; margin-bottom: 1rem; border-bottom: 2px solid #e4e4e7; padding-bottom: 0.5rem; }
+        .ai-content-box p { margin-bottom: 1.25rem; line-height: 1.7; color: #3f3f46; font-size: 1rem; font-weight: 500; }
+        .ai-content-box ul { list-style-type: none; padding-left: 0; margin-bottom: 1.5rem; }
+        .ai-content-box li { margin-bottom: 0.75rem; color: #3f3f46; position: relative; padding-left: 1.5rem; font-weight: 500; }
+        .ai-content-box li::before { content: '•'; color: #14b8a6; font-weight: bold; position: absolute; left: 0; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fadeIn { animation: fadeIn 0.4s ease-out forwards; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px); border: 1px solid rgba(226, 232, 240, 0.8); }
+        
+        /* API Key Input Style */
+        .api-key-container {
+            transition: all 0.3s ease;
+        }
+        .api-key-input {
+            width: 250px;
+            background-color: #f4f4f5;
+            border: 1px solid #d4d4d8;
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.75rem;
+            color: #27272a;
+            transition: all 0.2s;
+        }
+        .api-key-input:focus {
+            outline: none;
+            border-color: #14b8a6;
+            box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.1);
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen relative">
+
+    <div id="customModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-zinc-900/50 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+        <div id="customModalContent" class="bg-white rounded-[2rem] shadow-2xl p-10 max-w-md w-full mx-4 transform scale-95 transition-transform duration-300 relative z-10">
+            <div class="text-center mb-6">
+                <h3 class="text-xl font-bold text-zinc-900 mb-2" id="modalTitle">確認操作</h3>
+                <p class="text-zinc-500 text-sm font-medium" id="modalMessage">您確定要執行此操作嗎？</p>
+            </div>
+            <div class="flex gap-3">
+                <button id="modalBtnCancel" class="flex-1 px-4 py-2.5 rounded-xl border border-zinc-300 text-zinc-700 font-medium hover:bg-zinc-50 transition-colors">取消</button>
+                <button id="modalBtnConfirm" class="flex-1 px-4 py-2.5 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors shadow-lg shadow-red-600/30">確定執行</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden fixed top-10 left-1/2 transform -translate-x-1/2 px-6 py-3.5 rounded-xl shadow-2xl text-sm font-bold text-white transition-all duration-300 z-[110]"></div>
+
+    <div id="authGate" class="min-h-screen flex items-center justify-center relative overflow-hidden bg-zinc-100 px-4">
+        <div class="bg-white w-full max-w-md rounded-[2rem] shadow-xl p-10 relative z-10 border border-zinc-200">
+            <div class="text-center mb-10">
+                <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="AI Video Lab Logo" class="h-16 mx-auto mb-4 object-contain">
+                <h1 class="text-2xl font-black text-zinc-900 tracking-tight">AI Video Lab</h1>
+                <p class="text-zinc-500 text-sm mt-1 font-medium tracking-wide">顧問級影音成效分析與優化系統</p>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-zinc-700 mb-1.5">電子信箱</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                        <input type="email" id="loginEmail" class="w-full pl-11 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none" placeholder="name@example.com">
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label class="block text-sm font-bold text-zinc-700">密碼</label>
+                        <a href="#" onclick="toggleAuthMode('forgot')" class="text-xs text-brand-600 hover:text-brand-700 font-bold">忘記密碼？</a>
+                    </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                        <input type="password" id="loginPassword" class="w-full pl-11 pr-12 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none" placeholder="••••••••">
+                        <button type="button" onclick="togglePassword('loginPassword', 'loginEyeIcon')" class="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:outline-none">
+                            <i id="loginEyeIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="loginError" class="text-red-500 text-sm text-center hidden font-bold bg-red-50 py-2.5 rounded-lg border border-red-100"></div>
+                <button onclick="handleLogin()" id="btnLogin" class="w-full bg-zinc-900 text-white font-bold py-3.5 rounded-xl hover:bg-zinc-800 transition-colors shadow-lg mt-2">
+                    <span>安全登入</span>
+                </button>
+                <div class="text-center text-sm text-zinc-500 mt-4 font-medium">
+                    還沒有帳號？ <a href="#" onclick="toggleAuthMode('register')" class="text-brand-600 font-bold hover:underline">立即註冊</a>
+                </div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" class="space-y-4 hidden">
+                <div class="bg-[#2D2415] border border-[#4D3E21] rounded-xl p-4 flex gap-3 items-start mb-2">
+                    <i class="fa-solid fa-triangle-exclamation text-[#F59E0B] mt-0.5"></i>
+                    <p class="text-sm text-[#F59E0B] font-bold leading-relaxed tracking-wide">
+                        溫馨提醒：註冊確認信有時會跑到「垃圾郵件匣」，請記得前往確認唷！
+                    </p>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-zinc-700 mb-1.5">真實姓名</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                        <input type="text" id="regName" class="w-full pl-11 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none" placeholder="請輸入您的真實姓名">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-zinc-700 mb-1.5">身分選擇</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-id-badge absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                        <select id="regType" class="w-full pl-11 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none appearance-none cursor-pointer">
+                            <option value="student">TONY 老師學員</option>
+                            <option value="visitor">非學員 (一般訪客)</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"></i>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-zinc-700 mb-1.5">電子信箱</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                        <input type="email" id="regEmail" class="w-full pl-11 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none" placeholder="驗證信將發送至此信箱">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-zinc-700 mb-1.5">設定密碼 (至少6碼)</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                        <input type="password" id="regPassword" class="w-full pl-11 pr-12 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none" placeholder="••••••••">
+                        <button type="button" onclick="togglePassword('regPassword', 'regEyeIcon')" class="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 focus:outline-none">
+                            <i id="regEyeIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="regError" class="text-red-500 text-sm text-center hidden font-bold bg-red-50 py-2.5 rounded-lg border border-red-100"></div>
+                <div id="regSuccess" class="text-brand-600 text-sm text-center hidden font-bold bg-brand-50 py-3 rounded-xl border border-brand-100"></div>
+                <button onclick="handleRegister()" id="btnReg" class="w-full bg-brand-600 text-white font-bold py-3.5 rounded-xl hover:bg-brand-500 transition-colors shadow-lg mt-2">
+                    <span>註冊並發送驗證信</span>
+                </button>
+                <div class="text-center text-sm text-zinc-500 mt-4 font-medium">
+                    已有帳號？ <a href="#" onclick="toggleAuthMode('login')" class="text-brand-600 font-bold hover:underline">返回登入</a>
+                </div>
+            </div>
+
+            <!-- Forgot Password Form -->
+            <div id="forgotForm" class="space-y-4 hidden">
+                <div class="bg-[#2D2415] border border-[#4D3E21] rounded-xl p-4 flex gap-3 items-start mb-2">
+                    <i class="fa-solid fa-triangle-exclamation text-[#F59E0B] mt-0.5"></i>
+                    <p class="text-sm text-[#F59E0B] font-bold leading-relaxed tracking-wide">
+                        溫馨提醒：密碼重設信有時會跑到「垃圾郵件匣」，請記得前往確認唷！
+                    </p>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-zinc-700 mb-1.5">請輸入註冊時的電子信箱</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                        <input type="email" id="forgotEmail" class="w-full pl-11 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-brand-500 outline-none" placeholder="name@example.com">
+                    </div>
+                </div>
+                <div id="forgotMsg" class="text-sm text-center hidden font-bold py-2.5 rounded-lg"></div>
+                <button onclick="handleResetPassword()" id="btnForgot" class="w-full bg-zinc-700 text-white font-bold py-3.5 rounded-xl hover:bg-zinc-600 transition-colors shadow-lg mt-2">
+                    <span>發送重設密碼信</span>
+                </button>
+                <div class="text-center text-sm text-zinc-500 mt-4 font-medium">
+                    記起密碼了？ <a href="#" onclick="toggleAuthMode('login')" class="text-brand-600 font-bold hover:underline">返回登入</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden min-h-screen pb-20 relative">
+        
+        <!-- Floating Island Nav (Top sticky navigation) -->
+        <div class="w-full flex justify-center pt-4 px-4 sticky top-4 z-[60]">
+            <div class="w-full max-w-7xl flex flex-col gap-2">
+                <!-- Navbar Row -->
+                <nav class="bg-white/95 backdrop-blur-xl text-zinc-800 px-4 py-3 rounded-2xl xl:rounded-full shadow-[0_10px_40px_rgba(0,0,0,0.1)] flex flex-wrap items-center gap-4 w-full justify-between border border-zinc-200 relative z-20">
+                    <!-- 左側：Logo與狀態 -->
+                    <div class="flex items-center gap-3 shrink-0 pl-2">
+                        <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="Logo" class="h-8 object-contain drop-shadow-sm">
+                        <div class="hidden lg:flex flex-col">
+                            <span class="font-extrabold tracking-tight text-base text-zinc-900 leading-tight">AI Video Performance Lab</span>
+                            <span class="text-[10px] text-brand-600 font-bold tracking-wider uppercase flex items-center mt-0.5"><i class="fas fa-circle text-[6px] mr-1 animate-pulse"></i> 系統在線</span>
+                        </div>
+                    </div>
+
+                    <!-- 中間：導覽連結 -->
+                    <div class="flex gap-1.5 text-sm font-bold overflow-x-auto no-scrollbar scroll-smooth flex-1 justify-start xl:justify-center order-3 xl:order-2 w-full xl:w-auto pt-3 xl:pt-0 border-t border-zinc-100 xl:border-none">
+                        <a href="#section-funnel" class="whitespace-nowrap px-3 py-1.5 rounded-full hover:bg-zinc-100 hover:text-brand-600 transition-colors">01 漏斗</a>
+                        <a href="#section-dashboard" class="whitespace-nowrap px-3 py-1.5 rounded-full hover:bg-zinc-100 hover:text-brand-600 transition-colors">02 數據</a>
+                        <a href="#section-diagnosis" class="whitespace-nowrap px-3 py-1.5 rounded-full hover:bg-zinc-100 hover:text-brand-600 transition-colors">03 診斷</a>
+                        <a href="#section-retention" class="whitespace-nowrap px-3 py-1.5 rounded-full hover:bg-zinc-100 hover:text-brand-600 transition-colors">04 留存</a>
+                        <a href="#section-ai-tasks" class="whitespace-nowrap px-3 py-1.5 rounded-full hover:bg-zinc-100 hover:text-brand-600 transition-colors">05 任務</a>
+                        <a href="#section-report" class="whitespace-nowrap px-3 py-1.5 rounded-full hover:bg-zinc-100 hover:text-brand-600 transition-colors">06 匯出</a>
+                        <a href="#section-thumbnail" class="whitespace-nowrap px-3 py-1.5 rounded-full hover:bg-zinc-100 hover:text-brand-600 transition-colors">07 縮圖</a>
+                    </div>
+
+                    <!-- 右側：用戶控制按鈕與 API Key -->
+                    <div class="flex items-center gap-2 shrink-0 pr-2 order-2 xl:order-3 ml-auto">
+                        <!-- Desktop API Key -->
+                        <div class="hidden xl:flex items-center gap-2 relative group mr-1">
+                            <div class="relative flex items-center">
+                                <i class="fa-solid fa-key text-zinc-400 text-xs absolute left-3 z-10 pointer-events-none transition-colors group-focus-within:text-brand-500"></i>
+                                <input type="password" id="geminiApiKey" class="w-48 bg-zinc-50 border border-zinc-200 rounded-lg pl-8 pr-12 py-1.5 text-xs font-medium focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-zinc-400 placeholder:font-normal" placeholder="貼上 Gemini API Key" onchange="window.saveApiKey()">
+                                <button id="btnSaveApiKey" onclick="window.saveApiKey()" class="absolute right-1 top-1/2 -translate-y-1/2 bg-white border border-zinc-200 text-zinc-600 hover:text-brand-600 hover:border-brand-300 px-2 py-0.5 rounded text-[10px] font-bold transition-colors shadow-sm">儲存</button>
+                            </div>
+                            <div id="statusApiKey" class="hidden items-center ml-1"></div>
+                            <div class="absolute -bottom-8 right-0 bg-zinc-800 text-white text-[11px] px-2.5 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-lg z-50 font-medium">
+                                用於解鎖 05 與 07 區塊的 AI 顧問功能
+                            </div>
+                        </div>
+
+                        <!-- User Greeting & Buttons -->
+                        <span id="userGreeting" class="text-zinc-600 font-bold text-xs hidden md:block mr-2 border-r border-zinc-200 pr-3"></span>
+                        <button id="adminBtn" onclick="toggleAdminPanel()" class="hidden bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-sm whitespace-nowrap flex items-center">
+                            <i class="fas fa-cogs"></i> <span class="hidden sm:inline ml-1">管理後台</span>
+                        </button>
+                        <button onclick="handleLogout()" class="bg-white text-zinc-600 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border border-zinc-200 whitespace-nowrap shadow-sm flex items-center">
+                            <i class="fas fa-sign-out-alt"></i> <span class="hidden sm:inline ml-1">登出</span>
+                        </button>
+                    </div>
+                </nav>
+
+                <!-- Mobile API Key Bar -->
+                <div class="xl:hidden w-full flex justify-center z-10">
+                    <div class="bg-white/95 backdrop-blur-xl px-4 py-2.5 rounded-xl shadow-md border border-zinc-200 flex items-center gap-2 w-full max-w-sm">
+                        <i class="fa-solid fa-key text-brand-500 text-sm"></i>
+                        <div class="relative w-full">
+                            <input type="password" id="geminiApiKeyMobile" class="w-full bg-zinc-50 border border-zinc-200 rounded-lg pl-3 pr-14 py-2 text-sm font-medium focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" placeholder="貼上 Gemini API Key" onchange="window.saveApiKeyMobile()">
+                            <button id="btnSaveApiKeyMobile" onclick="window.saveApiKeyMobile()" class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-white border border-zinc-200 text-zinc-600 hover:text-brand-600 hover:border-brand-300 px-3 py-1 rounded-md text-xs font-bold shadow-sm transition-colors">儲存</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <main class="max-w-6xl mx-auto px-4 mt-12 space-y-24">
+            
+            <section id="section-funnel" class="scroll-mt-32">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mb-3">01 | 顧問級影音成效漏斗分析</h2>
+                    <p class="text-slate-500 font-bold text-base">診斷流量池流失節點，精準突破演算法沙盒</p>
+                </div>
+                
+                <div class="glass-panel p-8 md:p-10 rounded-3xl">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                        <div class="lg:col-span-5 flex flex-col items-center gap-2 pt-2 w-full">
+                            <div class="funnel-layer w-full bg-gradient-to-r from-slate-800 to-slate-900 text-white py-4 px-6 rounded-xl shadow-lg flex justify-between items-center font-bold cursor-pointer" onclick="window.showFunnelDetail('exposure')">
+                                <span class="tracking-wide">01 | 曝光 (Impressions)</span><i class="fas fa-hand-pointer text-slate-400 animate-bounce"></i>
+                            </div>
+                            <div class="funnel-layer w-[90%] bg-gradient-to-r from-slate-700 to-slate-800 text-white py-4 px-6 rounded-xl shadow-lg flex justify-between items-center font-bold cursor-pointer" onclick="window.showFunnelDetail('click')">
+                                <span class="tracking-wide">02 | 點擊 (CTR)</span><i class="fas fa-chevron-right text-slate-500"></i>
+                            </div>
+                            <div class="funnel-layer w-[80%] bg-gradient-to-r from-slate-600 to-slate-700 text-white py-4 px-6 rounded-xl shadow-lg flex justify-between items-center font-bold cursor-pointer" onclick="window.showFunnelDetail('view')">
+                                <span class="tracking-wide">03 | 觀看 (Views)</span><i class="fas fa-chevron-right text-slate-500"></i>
+                            </div>
+                            <div class="funnel-layer w-[70%] bg-gradient-to-r from-indigo-500 to-indigo-600 text-white py-4 px-6 rounded-xl shadow-lg flex justify-between items-center font-bold cursor-pointer" onclick="window.showFunnelDetail('retention')">
+                                <span class="tracking-wide">04 | 留存 (Retention)</span><i class="fas fa-chevron-right text-indigo-300"></i>
+                            </div>
+                            <div class="funnel-layer w-[60%] bg-gradient-to-r from-emerald-500 to-emerald-600 text-white py-4 px-6 rounded-xl shadow-lg flex justify-between items-center font-bold cursor-pointer" onclick="window.showFunnelDetail('interaction')">
+                                <span class="tracking-wide">05 | 互動 (Engagement)</span><i class="fas fa-chevron-right text-emerald-300"></i>
+                            </div>
+                            <div class="funnel-layer w-[50%] bg-gradient-to-r from-amber-500 to-amber-600 text-white py-4 px-6 rounded-xl shadow-lg flex justify-between items-center font-bold cursor-pointer" onclick="window.showFunnelDetail('conversion')">
+                                <span class="tracking-wide">06 | 轉換 (Conversion)</span><i class="fas fa-chevron-right text-amber-300"></i>
+                            </div>
+                        </div>
+
+                        <div id="funnel-detail-panel" class="lg:col-span-7 bg-slate-50 border border-slate-200 p-8 rounded-2xl flex flex-col justify-center min-h-[380px] shadow-inner transition-all duration-300">
+                            <div class="text-center flex flex-col items-center gap-4 opacity-70" id="funnel-placeholder">
+                                <div class="w-16 h-16 rounded-full bg-white border border-slate-200 flex items-center justify-center shadow-sm">
+                                    <i class="fas fa-magnifying-glass-chart text-slate-400 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-700">等待載入病理資料</h3>
+                                    <p class="text-slate-500 mt-2 text-sm font-bold">請點擊左側漏斗色塊，展開顧問級指標解讀</p>
+                                </div>
+                            </div>
+                            
+                            <div id="funnel-content" class="hidden animate-fadeIn">
+                                <h3 id="funnel-title" class="text-2xl font-extrabold text-slate-900 mb-5 border-b border-slate-200 pb-3"></h3>
+                                <div class="space-y-5">
+                                    <div>
+                                        <span class="inline-block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">指標病理定義</span>
+                                        <p id="funnel-desc" class="text-slate-800 leading-relaxed font-bold text-[15px]"></p>
+                                    </div>
+                                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                                        <span class="inline-block text-xs font-bold text-indigo-600 uppercase tracking-widest mb-1.5"><i class="fas fa-heartbeat mr-1"></i> 健康度判讀標準</span>
+                                        <p id="funnel-healthy" class="text-slate-700 text-sm leading-relaxed font-bold"></p>
+                                    </div>
+                                    <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 border-l-4 border-l-emerald-500">
+                                        <span class="inline-block text-xs font-extrabold text-emerald-800 uppercase tracking-widest mb-1.5"><i class="fas fa-lightbulb mr-1"></i> 高階顧問優化對策</span>
+                                        <p id="funnel-action" class="text-emerald-900 text-sm font-bold leading-relaxed"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="section-dashboard" class="scroll-mt-32">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mb-3">02 | YouTube 模擬儀表板</h2>
+                    <p class="text-slate-500 font-bold text-base">點擊下方八大數據卡片，獲取專家級病理診斷 (長度 3:20 模擬範例)</p>
+                </div>
+                
+                <div class="glass-panel p-8 md:p-10 rounded-3xl shadow-sm">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                        <div class="metric-card bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-indigo-400 hover:shadow-md transition-all" onclick="window.showMetricInfo('impressions', this)">
+                            <p class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">曝光次數</p>
+                            <p class="text-3xl font-black text-slate-900">12,000</p>
+                            <p class="text-xs text-emerald-600 mt-2 font-bold"><i class="fas fa-arrow-trend-up"></i> 演算法推播中</p>
+                        </div>
+                        <div class="metric-card bg-white p-5 rounded-2xl border-2 border-red-400 shadow-sm cursor-pointer hover:shadow-md transition-all relative overflow-hidden" onclick="window.showMetricInfo('ctr', this)">
+                            <div class="absolute top-0 right-0 w-8 h-8 bg-red-100 rounded-bl-xl flex items-center justify-center"><i class="fas fa-exclamation text-red-600 text-xs"></i></div>
+                            <p class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">點閱率 (CTR)</p>
+                            <p class="text-3xl font-black text-red-600">1.8%</p>
+                            <p class="text-xs text-red-600 mt-2 font-bold">陷視覺盲區效應</p>
+                        </div>
+                        <div class="metric-card bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-indigo-400 hover:shadow-md transition-all" onclick="window.showMetricInfo('views', this)">
+                            <p class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">觀看次數</p>
+                            <p class="text-3xl font-black text-slate-900">216</p>
+                            <p class="text-xs text-slate-500 mt-2 font-bold">流量實體化結果</p>
+                        </div>
+                        <div class="metric-card bg-white p-5 rounded-2xl border-2 border-amber-400 shadow-sm cursor-pointer hover:shadow-md transition-all relative overflow-hidden" onclick="window.showMetricInfo('avgTime', this)">
+                            <div class="absolute top-0 right-0 w-8 h-8 bg-amber-100 rounded-bl-xl flex items-center justify-center"><i class="fas fa-exclamation text-amber-600 text-xs"></i></div>
+                            <p class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">平均觀看時間</p>
+                            <p class="text-3xl font-black text-amber-600">0:42</p>
+                            <p class="text-xs text-amber-600 mt-2 font-bold">留存率僅 21%</p>
+                        </div>
+                        <div class="metric-card bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-indigo-400 hover:shadow-md transition-all" onclick="window.showMetricInfo('duration', this)">
+                            <p class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">影片長度</p>
+                            <p class="text-3xl font-black text-slate-900">3:20</p>
+                            <p class="text-xs text-slate-500 mt-2 font-bold">微學習黃金長度</p>
+                        </div>
+                        <div class="metric-card bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-indigo-400 hover:shadow-md transition-all" onclick="window.showMetricInfo('comments', this)">
+                            <p class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">留言數</p>
+                            <p class="text-3xl font-black text-slate-900">3</p>
+                            <p class="text-xs text-slate-500 mt-2 font-bold">社群驅動力低迷</p>
+                        </div>
+                        <div class="metric-card bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-indigo-400 hover:shadow-md transition-all" onclick="window.showMetricInfo('subs', this)">
+                            <p class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">新增訂閱</p>
+                            <p class="text-3xl font-black text-slate-900">0</p>
+                            <p class="text-xs text-slate-500 mt-2 font-bold">信任資產零轉換</p>
+                        </div>
+                        <div class="metric-card bg-white p-5 rounded-2xl border-2 border-red-400 shadow-sm cursor-pointer hover:shadow-md transition-all relative overflow-hidden" onclick="window.showMetricInfo('clicks', this)">
+                            <div class="absolute top-0 right-0 w-8 h-8 bg-red-100 rounded-bl-xl flex items-center justify-center"><i class="fas fa-exclamation text-red-600 text-xs"></i></div>
+                            <p class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">導流點擊</p>
+                            <p class="text-3xl font-black text-red-600">2</p>
+                            <p class="text-xs text-red-600 mt-2 font-bold">虛榮指標陷阱</p>
+                        </div>
+                    </div>
+
+                    <div id="metric-explanation" class="bg-indigo-50 border border-indigo-100 p-6 rounded-2xl shadow-inner hidden animate-fadeIn">
+                        <h4 id="metric-title" class="text-xl font-extrabold text-indigo-900 mb-3 flex items-center gap-2"></h4>
+                        <div id="metric-content" class="text-indigo-800 space-y-3 text-sm leading-relaxed font-bold"></div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                <section id="section-diagnosis" class="scroll-mt-32">
+                    <div class="glass-panel p-8 rounded-3xl h-full">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 shadow-sm border border-slate-200">
+                                <i class="fas fa-stethoscope text-xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-extrabold text-slate-900">03 | 常見症狀綜合診斷</h2>
+                                <p class="text-xs text-slate-500 font-bold mt-1">深度病理剖析與戰略處方箋</p>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-4 mb-6">
+                            <label class="block text-sm font-extrabold text-slate-700">選擇影片目前面臨的數據情境：</label>
+                            <select id="diagnosis-select" class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3.5 text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer shadow-sm transition-all" onchange="window.runDiagnosis()">
+                                <option value="">-- 點擊展開選擇數據病症 --</option>
+                                <option value="low-exp">症狀 A：曝光極低 (演算法沙盒斷流)</option>
+                                <option value="low-ctr">症狀 B：高曝光，但 CTR 極低 (< 2%)</option>
+                                <option value="low-ret">症狀 C：CTR 正常，但留存率與完播極低</option>
+                                <option value="low-conv">症狀 D：高觀看/高留存，但商業轉換掛零</option>
+                            </select>
+                        </div>
+                        
+                        <div id="diagnosis-result" class="hidden animate-fadeIn">
+                            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                                <div class="absolute top-0 left-0 w-1 h-full bg-indigo-500"></div>
+                                <h4 class="font-extrabold text-slate-900 mb-3 flex items-center gap-2 text-lg"><i class="fas fa-file-medical text-indigo-500"></i> 專家病理報告</h4>
+                                <div id="diag-problem" class="mb-5 text-sm text-slate-700 leading-relaxed font-bold"></div>
+                                
+                                <div class="bg-slate-50 rounded-xl p-5 border border-slate-200">
+                                    <h5 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-3 flex items-center gap-2"><i class="fas fa-prescription-bottle-medical text-emerald-600"></i> 顧問級優化處方箋</h5>
+                                    <ul id="diag-solution" class="list-none space-y-3 text-sm text-slate-700 font-bold"></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="section-retention" class="scroll-mt-32">
+                    <div class="glass-panel p-8 rounded-3xl h-full flex flex-col">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 shadow-sm border border-slate-200">
+                                <i class="fas fa-chart-line text-xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-extrabold text-slate-900">04 | 留存曲線病理分析</h2>
+                                <p class="text-xs text-slate-500 font-bold mt-1">點擊曲線上圓點，破解跳出迷思</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 mb-6 relative shadow-sm">
+                            <svg viewBox="0 0 400 150" class="w-full h-auto overflow-visible">
+                                <line x1="0" y1="25" x2="400" y2="25" stroke="#e2e8f0" stroke-width="1" />
+                                <line x1="0" y1="75" x2="400" y2="75" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4" />
+                                <line x1="0" y1="125" x2="400" y2="125" stroke="#e2e8f0" stroke-width="1" />
+                                
+                                <path d="M0,150 L0,25 Q40,30 60,80 T150,90 T220,70 T300,110 T400,115 L400,150 Z" fill="#f8fafc"/>
+                                <path d="M0,25 Q40,30 60,80 T150,90 T220,70 T300,110 T400,115" fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round" class="drop-shadow-sm"/>
+                                
+                                <circle cx="40" cy="50" r="7" fill="#fff" stroke="#ef4444" stroke-width="2.5" class="cursor-pointer transition-all hover:stroke-indigo-600 hover:r-[9px]" onclick="window.showRetentionInfo('p1')" />
+                                <circle cx="150" cy="90" r="7" fill="#fff" stroke="#10b981" stroke-width="2.5" class="cursor-pointer transition-all hover:stroke-indigo-600 hover:r-[9px]" onclick="window.showRetentionInfo('p2')" />
+                                <circle cx="220" cy="70" r="7" fill="#fff" stroke="#f59e0b" stroke-width="2.5" class="cursor-pointer transition-all hover:stroke-indigo-600 hover:r-[9px]" onclick="window.showRetentionInfo('p3')" />
+                                <circle cx="320" cy="112" r="7" fill="#fff" stroke="#64748b" stroke-width="2.5" class="cursor-pointer transition-all hover:stroke-indigo-600 hover:r-[9px]" onclick="window.showRetentionInfo('p4')" />
+                                
+                                <text x="0" y="145" font-size="10" fill="#94a3b8" font-weight="bold">0:00</text>
+                                <text x="375" y="145" font-size="10" fill="#94a3b8" font-weight="bold">3:20</text>
+                            </svg>
+                        </div>
+
+                        <div id="retention-info" class="bg-white border border-slate-200 p-6 rounded-2xl hidden animate-fadeIn flex-1 shadow-sm relative">
+                            <div class="absolute top-0 right-0 w-16 h-16 bg-slate-50 rounded-bl-[2rem] -z-10"></div>
+                            <h4 id="ret-time" class="font-extrabold text-slate-900 mb-4 text-base border-b border-slate-100 pb-3"></h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <span class="inline-block bg-red-100 text-red-800 text-[11px] font-black tracking-wider px-2.5 py-1 rounded mb-2 uppercase">行為病理診斷</span>
+                                    <p id="ret-issue" class="text-sm text-slate-700 leading-relaxed font-bold"></p>
+                                </div>
+                                <div>
+                                    <span class="inline-block bg-emerald-100 text-emerald-800 text-[11px] font-black tracking-wider px-2.5 py-1 rounded mb-2 uppercase">高階優化建議</span>
+                                    <p id="ret-solution" class="text-sm text-slate-900 font-bold leading-relaxed"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <section id="section-ai-tasks" class="saas-card bg-blue-50/30 border-blue-100 scroll-mt-32">
+                <div class="flex items-center gap-4 mb-8">
+                    <div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 shadow-sm border border-blue-200">
+                        <i class="fa-solid fa-robot text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="section-title">05 | AI 任務實作：產出完整優化方案</h2>
+                        <p class="section-subtitle">輸入實際數據，讓 AI 教練進行深度開刀。</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl border border-blue-200 shadow-sm mb-8">
+                    <p class="text-sm font-bold text-zinc-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-bolt text-amber-500"></i> 點擊帶入情境示範資料：</p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="fillDemoData('b2b')" class="bg-zinc-50 border border-zinc-200 text-zinc-700 text-sm px-4 py-2 rounded-lg shadow-sm hover:bg-zinc-100 transition-colors font-bold">示範一：B2B 教學 (CTR低)</button>
+                        <button onclick="fillDemoData('vlog')" class="bg-zinc-50 border border-zinc-200 text-zinc-700 text-sm px-4 py-2 rounded-lg shadow-sm hover:bg-zinc-100 transition-colors font-bold">示範二：生活 Vlog (流失高)</button>
+                        <button onclick="fillDemoData('knowledge')" class="bg-zinc-50 border border-zinc-200 text-zinc-700 text-sm px-4 py-2 rounded-lg shadow-sm hover:bg-zinc-100 transition-colors font-bold">示範三：知識型 (無轉換)</button>
+                        <button onclick="clearFormData()" class="bg-white text-rose-600 border border-rose-200 text-sm px-4 py-2 rounded-lg hover:bg-rose-50 ml-auto font-bold"><i class="fa-solid fa-trash-can"></i> 清空</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <div class="space-y-5 bg-white p-6 rounded-xl border border-zinc-200 shadow-sm">
+                        <h3 class="font-bold text-zinc-900 text-lg border-b border-zinc-100 pb-3">Step 1 | 影片基本資料</h3>
+                        <div><label class="block text-sm font-bold text-zinc-700 mb-1.5">影片主題</label><input type="text" id="ai-topic" class="input-field" placeholder="例如：如何用 AI 製作短影音"></div>
+                        <div><label class="block text-sm font-bold text-zinc-700 mb-1.5">目標觀眾</label><input type="text" id="ai-audience" class="input-field" placeholder="例如：中小企業主"></div>
+                        <div><label class="block text-sm font-bold text-zinc-700 mb-1.5">目前標題</label><input type="text" id="ai-title" class="input-field" placeholder="填寫您原本的標題"></div>
+                        <div><label class="block text-sm font-bold text-zinc-700 mb-1.5">最終目的 (CTA)</label><input type="text" id="ai-goal" class="input-field" placeholder="例如：加 LINE 領取模板"></div>
+                    </div>
+
+                    <div class="space-y-5 bg-white p-6 rounded-xl border border-zinc-200 shadow-sm">
+                        <h3 class="font-bold text-zinc-900 text-lg border-b border-zinc-100 pb-3">Step 2 | 現況數據指標</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-bold text-zinc-700 mb-1.5">曝光次數</label><input type="text" id="ai-data-exp" class="input-field" placeholder="例如：8500"></div>
+                            <div><label class="block text-sm font-bold text-zinc-700 mb-1.5">CTR 點閱率</label><input type="text" id="ai-data-ctr" class="input-field" placeholder="例如：1.3%"></div>
+                            <div><label class="block text-sm font-bold text-zinc-700 mb-1.5">平均觀看時間</label><input type="text" id="ai-data-ret" class="input-field" placeholder="例如：0:32"></div>
+                            <div class="col-span-2"><label class="block text-sm font-bold text-zinc-700 mb-1.5">主要流失點</label><input type="text" id="ai-data-drop" class="input-field" placeholder="例如：前15秒"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-xl border border-zinc-200 shadow-md">
+                    <h3 class="font-bold text-zinc-900 text-xl mb-6 text-center">Step 3 | 選擇 AI 顧問優化任務</h3>
+                    <div class="flex flex-wrap justify-center gap-4">
+                        <button class="btn-primary" onclick="window.generateAI('title', 'btn-task-title')" id="btn-task-title"><i class="fa-solid fa-heading"></i> 重新下標</button>
+                        <button class="btn-primary" onclick="window.generateAI('thumbnail', 'btn-task-thumb')" id="btn-task-thumb"><i class="fa-solid fa-image"></i> 縮圖策略</button>
+                        <button class="btn-primary" onclick="window.generateAI('intro', 'btn-task-intro')" id="btn-task-intro"><i class="fa-solid fa-play"></i> 翻新 Hook</button>
+                        <button class="btn-primary" onclick="window.generateAI('cta', 'btn-task-cta')" id="btn-task-cta"><i class="fa-solid fa-bullhorn"></i> 設計 CTA</button>
+                        <button class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-lg font-bold transition-all shadow-md flex items-center gap-2 w-full md:w-auto mt-2 md:mt-0" onclick="window.generateAI('report', 'btn-task-report')" id="btn-task-report"><i class="fa-solid fa-file-invoice"></i> 產出完整診斷報告</button>
+                    </div>
+                </div>
+
+                <div id="ai-output-area" class="mt-10 hidden">
+                    <div class="flex items-center justify-between mb-4 border-b border-zinc-200 pb-3">
+                        <h3 class="font-bold text-xl text-zinc-900"><i class="fa-solid fa-check-double text-blue-600"></i> AI 顧問產出結果</h3>
+                        <button onclick="window.exportToWord('ai-result-content', 'AI_Consultant_Report.doc')" class="text-sm bg-white text-zinc-700 hover:bg-zinc-50 px-4 py-2 rounded-lg font-bold transition-colors border border-zinc-300 shadow-sm"><i class="fa-solid fa-file-word text-blue-600"></i> 存成 Word 檔</button>
+                    </div>
+                    <div id="ai-result-content" class="ai-content-box bg-white p-8 rounded-xl border border-zinc-200 shadow-md min-h-[200px]"></div>
+                </div>
+            </section>
+
+            <section id="section-report" class="saas-card bg-zinc-50 scroll-mt-32">
+                <div class="flex items-start gap-4 mb-8">
+                    <div class="w-12 h-12 rounded-lg bg-white flex items-center justify-center text-zinc-800 shadow-sm border border-zinc-200">
+                        <i class="fa-solid fa-flag-checkered text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="section-title">06 | 我的優化行動方案 (實作結案)</h2>
+                        <p class="section-subtitle">統整 AI 教練的建議，在此確認具體執行計畫，並匯出 Word 檔。</p>
+                    </div>
+                </div>
+                
+                <div class="space-y-6 bg-white p-8 rounded-xl border border-zinc-200 shadow-sm">
+                    <div><label class="block text-sm font-bold text-zinc-900 mb-2">【核心問題確認】</label><textarea id="rep-issue" class="input-field" rows="2" placeholder="例如：標題無法引起好奇心..."></textarea></div>
+                    <div><label class="block text-sm font-bold text-zinc-900 mb-2">【決定採用的新標題】</label><input type="text" id="rep-title" class="input-field" placeholder="貼上您決定使用的新標題"></div>
+                    <div><label class="block text-sm font-bold text-zinc-900 mb-2">【縮圖視覺方向與文案】</label><textarea id="rep-thumb" class="input-field" rows="2" placeholder="描述縮圖畫面與圖上的文字..."></textarea></div>
+                    <div><label class="block text-sm font-bold text-zinc-900 mb-2">【前 15 秒 Hook 腳本】</label><textarea id="rep-hook" class="input-field" rows="3" placeholder="貼上優化後的開場口播腳本..."></textarea></div>
+                    <div><label class="block text-sm font-bold text-zinc-900 mb-2">【明確的單一 CTA】</label><input type="text" id="rep-cta" class="input-field" placeholder="例如：引導加入 LINE..."></div>
+                    <button onclick="window.exportManualReport()" class="w-full bg-zinc-900 hover:bg-zinc-800 text-white font-bold justify-center mt-8 text-base py-3.5 rounded-lg transition-all shadow-md flex items-center gap-2"><i class="fa-solid fa-file-word"></i> 匯出我的優化作業</button>
+                </div>
+            </section>
+
+            <section id="section-thumbnail" class="saas-card bg-brand-50/30 border-brand-100 scroll-mt-32">
+                <div class="flex items-center gap-4 mb-8">
+                    <div class="w-12 h-12 rounded-lg bg-brand-100 flex items-center justify-center text-brand-600 shadow-sm border border-brand-200">
+                        <i class="fa-solid fa-image text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="section-title">07 | AI 縮圖設計靈感與 4K 咒語產生器</h2>
+                        <p class="section-subtitle">輸入影片主題，AI 將產出中英雙語 4K 16:9 生圖提示詞。</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl border border-brand-200 mb-6 shadow-sm">
+                    <label class="block text-sm font-bold text-zinc-800 mb-3">輸入您的影片主題或標題：</label>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <input type="text" id="thumb-topic-input" placeholder="例如：中小企業如何用 AI 製作短影音..." class="input-field bg-zinc-50 flex-1 border-brand-200 focus:border-brand-500">
+                        <button onclick="window.generateThumbnailPrompts()" class="bg-brand-600 hover:bg-brand-500 text-white px-6 py-3 rounded-lg font-bold transition-all whitespace-nowrap shadow-md flex items-center gap-2" id="btn-gen-thumb">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> 產生縮圖策略
+                        </button>
+                    </div>
+                </div>
+
+                <div id="thumbnail-output-area" class="hidden">
+                    <div class="flex items-center justify-between mb-4 mt-8">
+                        <h3 class="font-bold text-lg text-zinc-900"><i class="fa-solid fa-lightbulb text-brand-500 mr-2"></i> 視覺提案</h3>
+                        <button class="text-sm text-zinc-500 hover:text-zinc-800 font-bold" onclick="document.getElementById('thumbnail-output-area').classList.add('hidden')"><i class="fa-solid fa-xmark"></i> 隱藏</button>
+                    </div>
+                    <div id="thumbnail-ai-result" class="prompt-block"></div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="bg-zinc-900 text-zinc-400 py-10 text-center text-sm mt-12">
+            <p class="font-medium tracking-wide">&copy; 2026 TONY STUDIO. 本系統由 TONY 顧問獨家開發設計. All Rights Reserved.</p>
+        </footer>
+    </div>
+
+    <div id="adminPanel" class="hidden fixed inset-0 z-[70] bg-zinc-900/95 backdrop-blur-md overflow-y-auto pt-20 pb-10">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-white mb-2">系統管理後台</h2>
+                    <p class="text-zinc-400 font-bold text-sm">最高權限介面。可管理會員與匯出商業數據。</p>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="exportCSV()" class="bg-brand-600 hover:bg-brand-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-file-csv"></i> 匯出會員 CSV (BOM)
+                    </button>
+                    <button onclick="toggleAdminPanel()" class="bg-zinc-700 hover:bg-zinc-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-colors shadow-lg">
+                        返回系統
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border border-zinc-200">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-zinc-100 text-zinc-600 font-bold uppercase tracking-wider text-xs border-b border-zinc-200">
+                            <tr>
+                                <th class="px-6 py-4">真實姓名 / 信箱</th>
+                                <th class="px-6 py-4">身分選擇</th>
+                                <th class="px-6 py-4">權限狀態</th>
+                                <th class="px-6 py-4 text-center">登錄次數</th>
+                                <th class="px-6 py-4">註冊時間</th>
+                                <th class="px-6 py-4 text-right">操作管理</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminUserTable" class="divide-y divide-zinc-100 text-zinc-800 font-bold">
+                            <!-- JS 動態渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCn67sp8yHZ0nWaku3Cu8eXyY3tfmGsF8g",
+            authDomain: "g35-ai-video-performance-lab.firebaseapp.com",
+            projectId: "g35-ai-video-performance-lab",
+            storageBucket: "g35-ai-video-performance-lab.firebasestorage.app",
+            messagingSenderId: "136884578356",
+            appId: "1:136884578356:web:eea1355dd6d2dd7c21c261",
+            measurementId: "G-G8D1CWFQHY"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        window.currentUserData = null;
+        window.isRegistering = false;
+        window.usersDataList = [];
+
+        onAuthStateChanged(auth, async (user) => {
+            if (window.isRegistering) return;
+
+            if (user) {
+                if (!user.emailVerified) {
+                    window.showLoginError("⚠️ 請先至信箱點擊驗證連結後再登入。");
+                    signOut(auth);
+                    return;
+                }
+                
+                try {
+                    const docRef = doc(db, "users", user.uid);
+                    const docSnap = await getDoc(docRef);
+                    if (docSnap.exists()) {
+                        window.currentUserData = docSnap.data();
+                        
+                        if (user.email === 'mindnodeai@gmail.com' && window.currentUserData.role !== 'admin') {
+                             await updateDoc(docRef, { role: 'admin' });
+                             window.currentUserData.role = 'admin';
+                        }
+                        window.showMainApp();
+                    } else {
+                        window.showLoginError("找不到您的資料，請聯絡管理員");
+                        signOut(auth);
+                    }
+                } catch (error) {
+                    console.error("Firestore error:", error);
+                }
+            } else {
+                window.showAuthGate();
+            }
+        });
+
+        window.handleRegister = async () => {
+            const btn = document.getElementById('btnReg');
+            const err = document.getElementById('regError');
+            const succ = document.getElementById('regSuccess');
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const pwd = document.getElementById('regPassword').value;
+            const type = document.getElementById('regType').value;
+
+            if(!name || !email || !pwd) {
+                err.textContent = "請填寫完整資訊 (包含真實姓名與密碼)"; err.classList.remove('hidden'); return;
+            }
+
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 處理中...';
+            btn.disabled = true;
+            err.classList.add('hidden');
+            succ.classList.add('hidden');
+            window.isRegistering = true; 
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, pwd);
+                const user = userCredential.user;
+                const role = (email === 'mindnodeai@gmail.com') ? 'admin' : 'user';
+                
+                await setDoc(doc(db, "users", user.uid), {
+                    uid: user.uid,
+                    name: name,
+                    email: email,
+                    type: type,
+                    role: role,
+                    loginCount: 0,
+                    createdAt: new Date().toISOString()
+                });
+
+                await sendEmailVerification(user);
+                succ.textContent = "✅ 註冊成功！驗證信已發送，請至信箱點擊連結後登入。";
+                succ.classList.remove('hidden');
+                
+                await signOut(auth);
+                window.isRegistering = false;
+                document.getElementById('regPassword').value = '';
+
+            } catch (error) {
+                window.isRegistering = false;
+                if (error.code === 'auth/email-already-in-use') {
+                    window.toggleAuthMode('login');
+                    document.getElementById('loginEmail').value = email;
+                    window.showLoginError("ℹ️ 此信箱已註冊，請直接登入。");
+                } else if (error.code === 'auth/weak-password') {
+                    err.textContent = "密碼太弱，請至少輸入 6 個字元"; err.classList.remove('hidden');
+                } else {
+                    err.textContent = "註冊失敗：" + error.message; err.classList.remove('hidden');
+                }
+            } finally {
+                btn.innerHTML = '<span>註冊並發送驗證信</span>';
+                btn.disabled = false;
+            }
+        };
+
+        window.handleLogin = async () => {
+            const btn = document.getElementById('btnLogin');
+            const err = document.getElementById('loginError');
+            const email = document.getElementById('loginEmail').value.trim();
+            const pwd = document.getElementById('loginPassword').value;
+
+            if(!email || !pwd) return;
+
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 登入中...';
+            btn.disabled = true;
+            err.classList.add('hidden');
+
+            try {
+                const userCred = await signInWithEmailAndPassword(auth, email, pwd);
+                const user = userCred.user;
+
+                if (!user.emailVerified) {
+                    err.textContent = "⚠️ 帳號尚未啟用，請先至信箱點擊驗證連結。";
+                    err.classList.remove('hidden');
+                    await signOut(auth);
+                    window.resetAuthButtons();
+                    return;
+                }
+
+                await setDoc(doc(db, "users", user.uid), {
+                    loginCount: increment(1),
+                    lastLoginAt: new Date().toISOString()
+                }, { merge: true });
+
+            } catch (error) {
+                err.textContent = "登入失敗，請確認帳號或密碼是否正確。";
+                err.classList.remove('hidden');
+                window.resetAuthButtons();
+            }
+        };
+
+        window.handleResetPassword = async () => {
+            const btn = document.getElementById('btnForgot');
+            const msg = document.getElementById('forgotMsg');
+            const email = document.getElementById('forgotEmail').value.trim();
+            if(!email) return;
+
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 處理中...';
+            btn.disabled = true;
+            msg.classList.add('hidden');
+
+            try {
+                await sendPasswordResetEmail(auth, email);
+                msg.textContent = "✅ 重設密碼信已寄出，請查收！";
+                msg.className = "text-sm text-center font-bold bg-green-50 text-green-600 border border-green-200 py-2.5 rounded-lg block";
+            } catch (error) {
+                msg.textContent = "發送失敗，請確認信箱是否正確";
+                msg.className = "text-sm text-center font-bold bg-red-50 text-red-500 border border-red-200 py-2.5 rounded-lg block";
+            } finally {
+                btn.innerHTML = '<span>發送重設密碼信</span>';
+                btn.disabled = false;
+            }
+        };
+
+        window.handleLogout = () => { signOut(auth).then(() => window.location.reload()); };
+
+        window.loadAdminUsers = async () => {
+            const tbody = document.getElementById('adminUserTable');
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10"><i class="fa-solid fa-spinner fa-spin text-brand-500 text-3xl"></i></td></tr>';
+            try {
+                const querySnapshot = await getDocs(collection(db, "users"));
+                let users = [];
+                querySnapshot.forEach((doc) => users.push(doc.data()));
+                users.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                window.usersDataList = users;
+
+                tbody.innerHTML = '';
+                users.forEach(user => {
+                    const isSuperAdmin = user.email === 'mindnodeai@gmail.com';
+                    const date = new Date(user.createdAt).toLocaleDateString('zh-TW', { year:'numeric', month:'2-digit', day:'2-digit' });
+                    const logins = user.loginCount || 0;
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-zinc-50 transition-colors';
+                    tr.innerHTML = `
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-zinc-900">${user.name || '未填寫'}</div>
+                            <div class="text-xs text-zinc-500">${user.email}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-md text-xs font-bold ${user.type === 'student' ? 'bg-blue-100 text-blue-800' : 'bg-zinc-200 text-zinc-800'}">
+                                ${user.type === 'student' ? 'TONY 老師學員' : '一般訪客'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-md text-xs font-bold ${user.role === 'admin' ? 'bg-brand-100 text-brand-800' : 'bg-zinc-200 text-zinc-800'}">
+                                ${user.role.toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center font-bold text-zinc-700">${logins} 次</td>
+                        <td class="px-6 py-4 text-zinc-500 text-sm font-bold">${date}</td>
+                        <td class="px-6 py-4 text-right space-x-2">
+                            ${isSuperAdmin ? '<span class="text-xs text-brand-600 font-bold bg-brand-50 px-2 py-1 rounded border border-brand-200"><i class="fa-solid fa-crown mr-1"></i> 創始人保護</span>' : `
+                                <button onclick="confirmUpdateRole('${user.uid}', '${user.role === 'admin' ? 'user' : 'admin'}')" class="text-indigo-600 hover:text-indigo-900 font-bold text-sm bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200 transition-colors">
+                                    ${user.role === 'admin' ? '降為 User' : '升為 Admin'}
+                                </button>
+                                <button onclick="confirmDeleteUser('${user.uid}')" class="text-red-600 hover:text-white hover:bg-red-600 font-bold text-sm bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 transition-colors">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            `}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-red-500 font-bold">載入失敗，請確認 Firestore 權限設定。</td></tr>`;
+            }
+        };
+
+        window.confirmUpdateRole = (uid, newRole) => {
+            const msg = newRole === 'admin' ? '確定要將此會員提升為 Admin 嗎？他將具備管理後台完整權限。' : '確定要降級此會員為一般 User 嗎？';
+            window.showCustomModal('變更會員權限', msg, 'warning', async () => {
+                await updateDoc(doc(db, "users", uid), { role: newRole });
+                window.loadAdminUsers();
+                window.showToast('權限變更成功', 'success');
+            });
+        };
+
+        window.confirmDeleteUser = (uid) => {
+            window.showCustomModal('永久刪除會員', '此操作將刪除會員在系統內的全部資料，確定執行嗎？', 'danger', async () => {
+                await deleteDoc(doc(db, "users", uid));
+                window.loadAdminUsers();
+                window.showToast('會員已成功刪除', 'success');
+            });
+        };
+    </script>
+
+    <script>
+        // API Key Management
+        window.getApiKey = () => {
+            return localStorage.getItem('geminiApiKey') || '';
+        };
+
+        window.updateApiKeyUI = (key) => {
+            const desktopInput = document.getElementById('geminiApiKey');
+            const mobileInput = document.getElementById('geminiApiKeyMobile');
+            
+            // 更新 Desktop UI
+            if (desktopInput) {
+                desktopInput.value = key;
+                const desktopBtn = document.getElementById('btnSaveApiKey');
+                const desktopStatus = document.getElementById('statusApiKey');
+                if(key) {
+                    desktopInput.classList.add('border-emerald-500', 'bg-emerald-50');
+                    if(desktopBtn) desktopBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i>';
+                    if(desktopStatus) {
+                        desktopStatus.classList.remove('hidden');
+                        desktopStatus.classList.add('flex');
+                        desktopStatus.innerHTML = '<span class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span></span><span class="text-[10px] text-emerald-600 font-bold ml-1 tracking-wider uppercase">API 啟動</span>';
+                    }
+                } else {
+                    desktopInput.classList.remove('border-emerald-500', 'bg-emerald-50');
+                    if(desktopBtn) desktopBtn.innerHTML = '儲存';
+                    if(desktopStatus) {
+                        desktopStatus.classList.add('hidden');
+                        desktopStatus.classList.remove('flex');
+                    }
+                }
+            }
+            
+            // 更新 Mobile UI
+            if (mobileInput) {
+                mobileInput.value = key;
+                const mobileBtn = document.getElementById('btnSaveApiKeyMobile');
+                if(key) {
+                    mobileInput.classList.add('border-emerald-500', 'bg-emerald-50');
+                    if(mobileBtn) mobileBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i>';
+                } else {
+                    mobileInput.classList.remove('border-emerald-500', 'bg-emerald-50');
+                    if(mobileBtn) mobileBtn.innerHTML = '儲存';
+                }
+            }
+        };
+
+        window.saveApiKey = () => {
+            const key = document.getElementById('geminiApiKey').value.trim();
+            localStorage.setItem('geminiApiKey', key);
+            window.updateApiKeyUI(key);
+            if(key) window.showToast('API Key 已儲存並啟用', 'success');
+        };
+        
+        window.saveApiKeyMobile = () => {
+            const key = document.getElementById('geminiApiKeyMobile').value.trim();
+            localStorage.setItem('geminiApiKey', key);
+            window.updateApiKeyUI(key);
+            if(key) window.showToast('API Key 已儲存並啟用', 'success');
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedKey = window.getApiKey();
+            if (savedKey) window.updateApiKeyUI(savedKey);
+        });
+
+        // --- Gemini API Caller ---
+        async function callGeminiAPI(userPrompt, systemInstruction = "") {
+            const apiKey = window.getApiKey();
+            if (!apiKey) throw new Error("請先設定 API Key");
+
+            // 使用您指定的正式版模型 gemini-2.5-flash
+            let modelName = "gemini-2.5-flash";
+            let apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            try {
+                let response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                // 自動 Fallback 機制：如果找不到指定的模型，自動降級以確保學員端服務不中斷
+                if (!response.ok && response.status === 404) {
+                    console.warn(`Model ${modelName} not found, trying fallback models...`);
+                    const fallbackModels = ["gemini-2.0-flash", "gemini-pro"];
+                    
+                    for (let fallbackModel of fallbackModels) {
+                        apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${fallbackModel}:generateContent?key=${apiKey}`;
+                        
+                        let fallbackPayload = payload;
+                        // 若為舊版 gemini-pro，合併 systemInstruction 以確保相容
+                        if (fallbackModel === "gemini-pro") {
+                            fallbackPayload = {
+                                contents: [{ parts: [{ text: systemInstruction + "\n\n" + userPrompt }] }]
+                            };
+                        }
+
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(fallbackPayload)
+                        });
+
+                        if (response.ok) {
+                            console.log(`Fallback successful using ${fallbackModel}`);
+                            break;
+                        }
+                    }
+                }
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || `API Error: ${response.status}`);
+                }
+
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0) {
+                    return result.candidates[0].content.parts[0].text;
+                } else {
+                    throw new Error("回傳格式異常或遭安全封鎖");
+                }
+            } catch (error) {
+                console.error("Gemini API 呼叫失敗:", error);
+                throw error;
+            }
+        }
+
+        window.toggleAuthMode = (mode) => {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('forgotForm').classList.add('hidden');
+            document.getElementById(mode + 'Form').classList.remove('hidden');
+        };
+
+        window.togglePassword = (inputId, iconId) => {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        };
+
+        window.showLoginError = (msg) => {
+            const err = document.getElementById('loginError');
+            err.textContent = msg;
+            err.classList.remove('hidden');
+        };
+
+        window.resetAuthButtons = () => {
+            const btnL = document.getElementById('btnLogin');
+            if(btnL) { btnL.innerHTML = '<span>安全登入</span>'; btnL.disabled = false; }
+            const btnR = document.getElementById('btnReg');
+            if(btnR) { btnR.innerHTML = '<span>註冊並發送驗證信</span>'; btnR.disabled = false; }
+        };
+
+        window.showAuthGate = () => {
+            const authGate = document.getElementById('authGate');
+            const mainApp = document.getElementById('mainApp');
+            const adminPanel = document.getElementById('adminPanel');
+            if(authGate) authGate.classList.remove('hidden');
+            if(mainApp) mainApp.classList.add('hidden');
+            if(adminPanel) adminPanel.classList.add('hidden');
+        };
+
+        window.showMainApp = () => {
+            const authGate = document.getElementById('authGate');
+            const mainApp = document.getElementById('mainApp');
+            const adminPanel = document.getElementById('adminPanel');
+            
+            if(authGate) authGate.classList.add('hidden');
+            if(mainApp) mainApp.classList.remove('hidden');
+            if(adminPanel) adminPanel.classList.add('hidden');
+
+            const ug = document.getElementById('userGreeting');
+            if(ug && window.currentUserData) {
+                ug.innerHTML = `Hi, <strong>${window.currentUserData.name || 'User'}</strong> <span class="text-xs text-zinc-500">(${window.currentUserData.type === 'student' ? '學員' : '訪客'})</span>`;
+            }
+            
+            const adminBtn = document.getElementById('adminBtn');
+            if(adminBtn && window.currentUserData && window.currentUserData.role === 'admin') {
+                adminBtn.classList.remove('hidden');
+            }
+        };
+
+        window.toggleAdminPanel = async () => {
+            const panel = document.getElementById('adminPanel');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                if(typeof window.loadAdminUsers === 'function') await window.loadAdminUsers();
+            } else {
+                panel.classList.add('hidden');
+            }
+        };
+
+        window.exportCSV = () => {
+            if (!window.usersDataList || window.usersDataList.length === 0) return;
+            let csvContent = "\ufeff"; 
+            csvContent += "真實姓名,電子信箱,身分,系統權限,登錄次數,註冊時間\n";
+            window.usersDataList.forEach(user => {
+                const date = user.createdAt ? new Date(user.createdAt).toLocaleString('zh-TW') : 'N/A';
+                csvContent += `${user.name || '未填寫'},${user.email},${user.type === 'student' ? '學員' : '訪客'},${user.role},${user.loginCount || 0},${date}\n`;
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "video_lab_members_export.csv";
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        let modalConfirmCallback = null;
+        window.showCustomModal = function(title, message, type, onConfirm) {
+            const modal = document.getElementById('customModal');
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            modalConfirmCallback = onConfirm;
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                document.getElementById('customModalContent').classList.remove('scale-95');
+            }, 10);
+        }
+
+        document.getElementById('modalBtnCancel').addEventListener('click', () => {
+            const modal = document.getElementById('customModal');
+            modal.classList.add('opacity-0');
+            document.getElementById('customModalContent').classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); modalConfirmCallback = null; }, 300);
+        });
+
+        document.getElementById('modalBtnConfirm').addEventListener('click', () => {
+            if (modalConfirmCallback) modalConfirmCallback();
+            document.getElementById('modalBtnCancel').click();
+        });
+
+        window.showToast = function(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-triangle-exclamation' : 'fa-info-circle')} mr-2"></i> ${message}`;
+            toast.className = `fixed top-10 left-1/2 transform -translate-x-1/2 px-6 py-3.5 rounded-xl shadow-2xl text-sm font-bold text-white transition-all duration-300 z-[110] ${type === 'success' ? 'bg-brand-600' : (type === 'error' ? 'bg-rose-600' : 'bg-zinc-800')}`;
+            toast.classList.remove('hidden');
+            setTimeout(() => { toast.classList.add('hidden'); }, 3000);
+        }
+
+        const funnelData = {
+            exposure: { 
+                title: "01 | 曝光階段 (Impressions)", 
+                desc: "系統評估影片元數據（Metadata）與頻道歷史權重後，分配的初始流量池規模。此為演算法判斷『內容與受眾適配度 (Audience-Content Fit)』的關鍵首站。", 
+                healthy: "增長率應呈穩定階梯式上升。若發布後 24 小時內流量停滯，即代表影片已陷入演算法沙盒。", 
+                action: "執行【SEO 關鍵字防禦戰略】與【核心受眾標籤校準】，透過利基話題重新喚醒爬蟲。" 
+            },
+            click: { 
+                title: "02 | 點擊轉化 (Click-Through Rate)", 
+                desc: "決定觀眾是否中斷『無意識滑動 (Mindless Scrolling)』的效率。這是打破資訊噪音的最核心指標。", 
+                healthy: "大眾頻道均值落於 2%-10%。若低於 2%，演算法將判定為『無效推薦』並強制斷流。", 
+                action: "重構縮圖視覺動線（Eye-tracking Flow），嚴守【3秒內可讀性】。標題必須植入強烈的『好奇心缺口』。" 
+            },
+            view: { 
+                title: "03 | 觀看基數 (Views)", 
+                desc: "成功引流後，產生有效觀看紀錄的總量。這是基於 CTR 轉換而來的『流量實體化』結果。", 
+                healthy: "單一影片觀看數若突破活躍訂閱數的 10%-20%，即具備『病毒擴散潛力』。", 
+                action: "深入剖析流量來源結構，針對高轉換率來源進行資源傾斜與二次行銷。" 
+            },
+            retention: {
+                title: "04 | 留存率 (Audience Retention)", 
+                desc: "評定『內容質量與觀眾滿意度』的最權威依據，重要性甚至大於點擊率。", 
+                healthy: "開場 30 秒流失率不可高於 35%。平均留存率（AVD）需維持在 40% 以上。", 
+                action: "解構前 15 秒【黃金 Hook 腳本】，無情刪減冗長片頭，建立強烈預期心理。"
+            },
+            interaction: {
+                title: "05 | 互動指標 (Engagement)", 
+                desc: "衡量內容是否具備『社群驅動力 (Community Engagement)』的深度加權指標。", 
+                healthy: "高價值的互動在於『留言質量』與『分享率』，能大幅提升首頁推薦權重。", 
+                action: "在情緒最高點拋出【二選一封閉式問題】，降低留言的認知負擔。"
+            },
+            conversion: { 
+                title: "06 | 商業轉換 (Conversion)", 
+                desc: "衡量影片『商業變現力 (Monetization Power)』的核心里程碑。", 
+                healthy: "若高觀看但轉換為零，代表該流量屬於『虛榮指標 (Vanity Metrics)』。", 
+                action: "落實【極簡化單一 CTA】，在內容最高潮處自然口播，消除轉換摩擦力。" 
+            }
+        };
+
+        window.showFunnelDetail = (key) => {
+            document.querySelectorAll('.funnel-layer').forEach(el => el.classList.remove('ring-4', 'ring-indigo-300'));
+            event.currentTarget.classList.add('ring-4', 'ring-indigo-300');
+            
+            document.getElementById('funnel-placeholder').classList.add('hidden');
+            const content = document.getElementById('funnel-content');
+            content.classList.remove('hidden');
+            
+            document.getElementById('funnel-title').innerHTML = `<i class="fas fa-microscope text-indigo-500 mr-2"></i> ${funnelData[key].title}`;
+            document.getElementById('funnel-desc').textContent = funnelData[key].desc;
+            document.getElementById('funnel-healthy').textContent = funnelData[key].healthy;
+            document.getElementById('funnel-action').textContent = funnelData[key].action;
+        };
+
+        const metricData = {
+            impressions: { 
+                title: "<i class='fas fa-eye text-emerald-500 mr-2'></i> 曝光次數 (12,000)", 
+                desc: "<strong class='text-slate-900 block mb-1'>【數據病理判讀】</strong>演算法已將影片投放至初始流量池（Seed Audience），系統正在評估您的內容標籤（Metadata）是否精準匹配。" 
+            },
+            ctr: { 
+                title: "<i class='fas fa-mouse-pointer text-red-500 mr-2'></i> 點閱率 (1.8%)", 
+                desc: "<strong class='text-red-600 block mb-1'>【數據病理判讀：高危險】</strong>曝光充足卻僅有 1.8% CTR，顯示影片遭遇『視覺盲區效應』，未建立好奇心缺口，即將被斷流。" 
+            },
+            views: { 
+                title: "<i class='fas fa-play-circle text-indigo-500 mr-2'></i> 觀看次數 (216)", 
+                desc: "<strong class='text-slate-900 block mb-1'>【數據病理判讀】</strong>漏斗頂端開口大但無法『收割』流量，觀看動能停滯於淺層階段。" 
+            },
+            avgTime: { 
+                title: "<i class='fas fa-clock text-amber-500 mr-2'></i> 平均觀看時間 (0:42)", 
+                desc: "<strong class='text-amber-600 block mb-1'>【數據病理判讀：高度流失】</strong>留存率僅約 21%，代表極危險的『內容預期落差』，前 15 秒 Hook 完全失效。" 
+            },
+            duration: { 
+                title: "<i class='fas fa-film text-slate-500 mr-2'></i> 影片長度 (3:20)", 
+                desc: "<strong class='text-slate-900 block mb-1'>【數據病理判讀】</strong>屬極佳的『微學習 (Micro)』節奏。理想平均觀看應達 1:30 以上，需開刀重組敘事結構。" 
+            },
+            comments: { 
+                title: "<i class='fas fa-comments text-slate-500 mr-2'></i> 留言數 (3)", 
+                desc: "<strong class='text-slate-900 block mb-1'>【數據病理判讀】</strong>缺乏『情緒牽引力』，未激發觀眾表達欲，無法產生演算法加權。" 
+            },
+            subs: { 
+                title: "<i class='fas fa-user-plus text-slate-500 mr-2'></i> 新增訂閱 (0)", 
+                desc: "<strong class='text-slate-900 block mb-1'>【數據病理判讀】</strong>觀眾將影片視為『一次性消耗品』，未能建立足夠的專業權威感。" 
+            },
+            clicks: { 
+                title: "<i class='fas fa-link text-red-500 mr-2'></i> 導流點擊 (2)", 
+                desc: "<strong class='text-red-600 block mb-1'>【數據病理判讀：變現阻礙】</strong>商業轉換率低於 1%，CTA 佈局過於薄弱，陷入『虛榮指標陷阱』。" 
+            }
+        };
+
+        window.showMetricInfo = (key, element) => {
+            document.querySelectorAll('.metric-card').forEach(el => el.classList.remove('ring-4', 'ring-indigo-200'));
+            element.classList.add('ring-4', 'ring-indigo-200');
+            
+            const panel = document.getElementById('metric-explanation');
+            panel.classList.remove('hidden');
+            document.getElementById('metric-title').innerHTML = metricData[key].title;
+            document.getElementById('metric-content').innerHTML = metricData[key].desc;
+        };
+
+        const diagnosisLib = {
+            "low-exp": { 
+                prob: "頻道陷入<strong class='text-red-600'>【演算法沙盒效應 (Sandbox)】</strong>。系統無法配對有效受眾，頻道整體權重 (Channel Authority) 遭降級，自然流量全面枯竭。", 
+                sol: ["啟動『SEO 長尾關鍵字防禦戰略』重新建立搜尋流量基底","規劃『蹭熱點 (Trendjacking)』企劃，借力外部強勢流量池","檢視並統一 Metadata 標籤，嚴格收斂內容利基 (Niche)"] 
+            },
+            "low-ctr": { 
+                prob: "發生嚴重的<strong class='text-red-600'>【視覺盲區與價值斷層】</strong>。高曝光但無點擊，缺乏『好奇心缺口』導致流量白白流失。", 
+                sol: ["重構標題邏輯：強制導入『反差』、『痛點』的 A/B 測試","實施縮圖減法美學：主體放大至 40% 以上，字數嚴控 5 字內","分析競品縮圖色彩心理學，刻意製造視覺跳色"] 
+            },
+            "low-ret": { 
+                prob: "產生嚴重的<strong class='text-red-600'>【內容預期落差】或【敘事失調】</strong>。前 15 秒未能兌現標題承諾，耗盡觀眾耐性，將直接扼殺影片生命週期。", 
+                sol: ["無情切除無效前戲 (如：冗長自我介紹與華麗片頭)","導入『黃金 Hook 腳本』：前 5 秒直擊痛點或展示成果","提升視覺資訊密度：每 15 秒透過字卡/B-roll重置注意力"] 
+            },
+            "low-conv": { 
+                prob: "陷入<strong class='text-red-600'>【虛榮指標陷阱 (Vanity Metrics)】</strong>。看完未留下商業資產，信任感建立不足，或 CTA 缺乏急迫性。", 
+                sol: ["執行『單一 CTA 策略』：一刀切除多餘要求，降低摩擦力","優化 CTA 提出時機：在價值交付的最高潮處自然置入","設計『誘餌 (Lead Magnet)』：提供專屬模板換取名單"] 
+            }
+        };
+
+        window.runDiagnosis = () => {
+            const val = document.getElementById('diagnosis-select').value;
+            const resPanel = document.getElementById('diagnosis-result');
+            if(!val) { resPanel.classList.add('hidden'); return; }
+            
+            resPanel.classList.remove('hidden');
+            document.getElementById('diag-problem').innerHTML = `<b>【核心病灶分析】</b><br>${diagnosisLib[val].prob}`;
+            document.getElementById('diag-solution').innerHTML = diagnosisLib[val].sol.map(s => `<li class="flex items-start gap-2"><i class="fas fa-check-circle text-emerald-500 mt-1"></i><span>${s}</span></li>`).join('');
+        };
+
+        const retData = {
+            p1: { 
+                time: "0:00 - 0:15 (斷崖式崩盤期)", 
+                issue: "前 15 秒流失逾 40% 觀眾。此為典型『預期落差』或『無效寒暄過長』病徵，系統將判定為無價值。", 
+                sol: "立即實施【破冰型 Hook 策略】。刪除所有動畫與『大家好』，第一秒直接切入痛點核心。" 
+            },
+            p2: { 
+                time: "0:30 (流量異常回升點)", 
+                issue: "留存率逆勢回升，顯示該段落具備極高的『資訊密度』，導致觀眾倒轉重看 (Rewind)。", 
+                sol: "提取此段落模式。未來應刻意將『高潮點』均勻分佈，打造持續的注意力峰值。" 
+            },
+            p3: { 
+                time: "1:20 (注意力疲勞衰退期)", 
+                issue: "曲線穩定緩降。進入深度教學段落，缺乏視覺刺激轉換，觀眾進入『認知疲勞狀態』。", 
+                sol: "啟動【節奏重置機制】。強制加入 B-roll、音效或字卡，每 15 秒喚醒一次注意力。" 
+            },
+            p4: { 
+                time: "2:50 (提早離場效應)", 
+                issue: "結尾前快速崩跌。典型『結尾預期效應 (Wrap-up Effect)』，觀眾聽到總結用語便集體跳出。", 
+                sol: "隱藏結尾訊號。不說『最後』，維持高亢節奏絲滑帶入 CTA，最後一秒才打出片尾。" 
+            }
+        };
+
+        window.showRetentionInfo = (point) => {
+            const panel = document.getElementById('retention-info');
+            panel.classList.remove('hidden');
+            document.getElementById('ret-time').innerHTML = `<i class="fas fa-search-location text-indigo-500 mr-2"></i> ${retData[point].time}`;
+            document.getElementById('ret-issue').innerHTML = retData[point].issue;
+            document.getElementById('ret-solution').innerHTML = retData[point].sol;
+        };
+
+        window.fillDemoData = (type) => {
+            if(type === 'b2b') {
+                document.getElementById('ai-topic').value = "B2B 企業如何用 AI 工具自動化開發客戶";
+                document.getElementById('ai-audience').value = "中小企業老闆、業務主管";
+                document.getElementById('ai-title').value = "AI 開發客戶教學";
+                document.getElementById('ai-goal').value = "加入官方 LINE 領取業務開發腳本";
+                document.getElementById('ai-data-exp').value = "12,000";
+                document.getElementById('ai-data-ctr').value = "1.8%";
+                document.getElementById('ai-data-ret').value = "1:20";
+                document.getElementById('ai-data-drop').value = "前15秒介紹公司歷史時";
+            } else if(type === 'vlog') {
+                document.getElementById('ai-topic').value = "東京旅遊5天4夜自由行攻略";
+                document.getElementById('ai-audience').value = "準備去日本旅遊的年輕人、小資族";
+                document.getElementById('ai-title').value = "我的東京旅遊日記！超好玩";
+                document.getElementById('ai-goal').value = "按讚留言與訂閱頻道";
+                document.getElementById('ai-data-exp').value = "45,000";
+                document.getElementById('ai-data-ctr').value = "5.2%";
+                document.getElementById('ai-data-ret').value = "0:45";
+                document.getElementById('ai-data-drop').value = "前30秒搭飛機與流水帳行李打包";
+            } else if(type === 'knowledge') {
+                document.getElementById('ai-topic').value = "區塊鏈與加密貨幣底層邏輯深度解析";
+                document.getElementById('ai-audience').value = "投資新手、渴望財富自由者";
+                document.getElementById('ai-title').value = "什麼是區塊鏈？10分鐘完全看懂";
+                document.getElementById('ai-goal').value = "點擊資訊欄連結購買進階實戰課程";
+                document.getElementById('ai-data-exp').value = "85,000";
+                document.getElementById('ai-data-ctr').value = "6.8%";
+                document.getElementById('ai-data-ret').value = "4:30";
+                document.getElementById('ai-data-drop').value = "結尾口播推銷課程時，大量跳出";
+            }
+        };
+        
+        window.clearFormData = () => {
+            document.querySelectorAll('#section-ai-tasks input').forEach(input => input.value = '');
+        };
+
+        window.generateAI = async (type, btnId) => {
+            const apiKey = window.getApiKey();
+            if (!apiKey) {
+                window.showToast('請先於上方導覽列輸入您的 Gemini API Key！', 'error');
+                const apiKeyInput = document.getElementById('geminiApiKey');
+                if(apiKeyInput) apiKeyInput.focus();
+                return;
+            }
+
+            // UI Button feedback
+            ['btn-task-title', 'btn-task-thumb', 'btn-task-intro', 'btn-task-cta', 'btn-task-report'].forEach(id => {
+                const btn = document.getElementById(id);
+                if(btn) btn.classList.remove('ring-4', 'ring-brand-300');
+            });
+            const activeBtn = document.getElementById(btnId);
+            if(activeBtn) activeBtn.classList.add('ring-4', 'ring-brand-300');
+
+            const outputArea = document.getElementById('ai-output-area');
+            const contentArea = document.getElementById('ai-result-content');
+            
+            // Gather input data
+            const topic = document.getElementById('ai-topic').value || "未提供";
+            const audience = document.getElementById('ai-audience').value || "未提供";
+            const title = document.getElementById('ai-title').value || "未提供";
+            const goal = document.getElementById('ai-goal').value || "未提供";
+            const exp = document.getElementById('ai-data-exp').value || "未提供";
+            const ctr = document.getElementById('ai-data-ctr').value || "未提供";
+            const ret = document.getElementById('ai-data-ret').value || "未提供";
+            const drop = document.getElementById('ai-data-drop').value || "未提供";
+
+            outputArea.classList.remove('hidden');
+            contentArea.innerHTML = '<div class="text-center py-10"><i class="fa-solid fa-spinner fa-spin text-3xl text-brand-500 mb-3"></i><p class="text-zinc-600 font-bold">TONY 顧問系統正在呼叫 Gemini AI 進行深度運算...</p></div>';
+
+            const systemPrompt = `你是一位名為「TONY」的頂級 YouTube 頻道增長顧問與影音行銷專家。你的語氣專業、犀利、一針見血，擅長利用「演算法機制」與「受眾心理學」來解決影片流量問題。
+你的任務是根據使用者提供的影片資訊和數據，產出對應的優化方案。
+請使用繁體中文，並以 HTML 格式輸出內容（請勿包含 \`\`\`html 標籤，直接輸出 HTML 結構），以便直接嵌入網頁中。
+善用 <h3>, <h4>, <strong>, <ul>, <li>, <div>, 以及 Tailwind CSS class (例如：bg-zinc-50, p-4, rounded-lg, text-brand-600 等) 來美化排版，並加上適當的 FontAwesome icon。`;
+
+            let userPrompt = `
+影片基本資料：
+- 影片主題：${topic}
+- 目標觀眾：${audience}
+- 目前標題：${title}
+- 最終目的 (CTA)：${goal}
+
+現況數據指標：
+- 曝光次數：${exp}
+- CTR 點閱率：${ctr}
+- 平均觀看時間：${ret}
+- 主要流失點：${drop}
+
+請執行以下任務：
+`;
+
+            if (type === 'title') {
+                userPrompt += `
+重新下標戰略。請產出 3 組強而有力的 A/B 測試戰略標題，強制建立「好奇心缺口」。
+要求：
+1. 包含一個【恐懼驅動與痛點放大】的標題與顧問解析。
+2. 包含一個【權威反差與結果前置】的標題與顧問解析。
+3. 包含一個【極端好奇心缺口】的標題與顧問解析。
+HTML 結構範例參考：
+<h3><i class="fa-solid fa-heading text-brand-500 mr-2"></i> TONY 顧問級：點閱率破局下標戰略</h3>
+<div class="space-y-4">
+    <div class="bg-zinc-50 p-4 rounded-lg border border-zinc-200">
+        <div class="text-sm font-black text-rose-600 mb-1">【戰略一：...】</div>
+        <div class="font-bold text-zinc-900 text-lg mb-2">「標題內容...」</div>
+        <p class="text-xs text-zinc-500 font-medium">顧問剖析：...</p>
+    </div>
+    ...
+</div>`;
+            } else if (type === 'intro') {
+                userPrompt += `
+翻新黃金 15 秒 Hook 腳本。針對目前「主要流失點」進行無情開刀。
+要求產出前 15 秒的具體口播與畫面指示，分為三個階段（0-3秒, 4-8秒, 9-15秒）。
+HTML 結構範例參考：
+<h3><i class="fa-solid fa-play text-brand-500 mr-2"></i> TONY 顧問級：黃金 15 秒 Hook 腳本重構</h3>
+<ul class="space-y-4">
+    <li class="bg-white p-4 rounded-lg border-l-4 border-l-rose-500 shadow-sm">
+        <strong class="text-rose-700 block mb-1">[0:00 - 0:03 秒] 視覺震撼與痛點直擊</strong>
+        <div class="text-sm font-medium text-zinc-700 mb-2"><i class="fa-solid fa-video ..."></i> 畫面：...</div>
+        <div class="text-sm font-bold text-zinc-900"><i class="fa-solid fa-microphone ..."></i> 口播：...</div>
+    </li>
+    ...
+</ul>`;
+            } else if (type === 'thumbnail') {
+                userPrompt += `
+縮圖佈局戰略。指導如何設計能提高 CTR 的縮圖。
+要求包含 2 個核心法則（例如：主體佔比、字數限制等），並給予具體建議。
+HTML 結構範例參考：
+<h3><i class="fa-solid fa-image text-brand-500 mr-2"></i> TONY 顧問級：高點閱縮圖佈局戰略</h3>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+    <div class="bg-zinc-50 p-4 rounded-lg border border-zinc-200">
+        <strong class="text-brand-600 block mb-2"><i class="fa-solid fa-crop-simple"></i> 1. 法則名稱...</strong>
+        <p class="text-sm text-zinc-700 font-medium leading-relaxed">法則說明...</p>
+    </div>
+    ...
+</div>`;
+            } else if (type === 'cta') {
+                userPrompt += `
+零摩擦力 CTA 轉換設計。針對「最終目的 (CTA)」設計一段有效的引導口播。
+要求對比「傳統錯誤口播」與「TONY 顧問級口播」，強調單一行為召喚。
+HTML 結構範例參考：
+<h3><i class="fa-solid fa-bullhorn text-brand-500 mr-2"></i> TONY 顧問級：零摩擦力 CTA 轉換設計</h3>
+<div class="space-y-4">
+    <div class="bg-rose-50 p-4 rounded-lg border border-rose-200">
+        <div class="text-sm font-black text-rose-800 mb-1"><i class="fa-solid fa-xmark"></i> 傳統錯誤口播...</div>
+        <p class="text-sm text-rose-700 font-medium italic">...</p>
+        <div class="mt-2 text-xs font-bold text-rose-600 ...">結果：...</div>
+    </div>
+    ...
+</div>`;
+            } else if (type === 'report') {
+                userPrompt += `
+產出全盤深度病理診斷與行動白皮書。綜合以上所有數據，給出一份具權威感的最終報告。
+包含：一、核心病灶統整；二、黃金 48 小時急救行動 (Phase 1)；三、中長期護城河戰略 (Phase 2)。
+HTML 結構範例參考：
+<h3><i class="fa-solid fa-file-invoice text-brand-500 mr-2"></i> TONY 顧問級：全盤深度病理診斷與行動白皮書</h3>
+<div class="bg-white p-6 rounded-xl border border-zinc-200 shadow-sm space-y-6">
+    <div>
+        <h4 class="text-lg font-black text-slate-900 border-b-2 border-red-500 inline-block pb-1 mb-3">一、核心病灶統整</h4>
+        <p class="text-slate-700 text-sm font-medium leading-relaxed mb-2">...</p>
+    </div>
+    ...
+</div>`;
+            }
+
+            try {
+                const aiHtmlResponse = await callGeminiAPI(userPrompt, systemPrompt);
+                contentArea.innerHTML = aiHtmlResponse;
+            } catch (error) {
+                contentArea.innerHTML = `
+                    <div class="bg-rose-50 border border-rose-200 text-rose-700 px-6 py-4 rounded-xl flex items-start gap-3">
+                        <i class="fa-solid fa-triangle-exclamation mt-1"></i>
+                        <div>
+                            <strong class="block mb-1">AI 顧問連線失敗</strong>
+                            <p class="text-sm">${error.message}</p>
+                            <p class="text-xs mt-2 text-rose-500">請確認您輸入的 Gemini API Key 是否有效且有足夠的額度。</p>
+                        </div>
+                    </div>`;
+            }
+        };
+
+        window.generateThumbnailPrompts = async () => {
+            const apiKey = window.getApiKey();
+            if (!apiKey) {
+                window.showToast('請先於上方導覽列輸入並儲存您的 Gemini API Key！', 'error');
+                const apiKeyInput = document.getElementById('geminiApiKey');
+                if(apiKeyInput) apiKeyInput.focus();
+                return;
+            }
+
+            const topic = document.getElementById('thumb-topic-input').value || "未指定主題";
+            const area = document.getElementById('thumbnail-output-area');
+            const text = document.getElementById('thumbnail-ai-result');
+            
+            area.classList.remove('hidden');
+            text.innerHTML = '<div class="text-center py-10"><i class="fa-solid fa-spinner fa-spin text-3xl text-brand-500 mb-4"></i><p class="text-zinc-600 font-bold text-lg">TONY 顧問系統正在分析受眾心理與視覺動線...</p><p class="text-zinc-500 text-sm mt-2">正在呼叫 Gemini 萃取三套包含「畫面構圖」與「縮圖文案 (Hook)」的頂級戰略</p></div>';
+            
+            const systemPrompt = `你是一位名為「TONY」的頂級 YouTube 縮圖設計顧問與 Midjourney/DALL-E 3 詠唱專家。
+你的任務是根據使用者提供的「影片主題」，設計 3 種不同心理學維度的縮圖戰略。
+縮圖戰略必須包含：
+1. 畫面構圖 (背景、主體、色彩心理學)
+2. 縮圖文案建議 (Thumb Text/Hook - 必須簡短有力，不超過5個字)
+3. 英文 AI 繪圖 Prompt。
+
+請直接輸出 HTML 結構（不要包含 \`\`\`html 標籤），並使用 Tailwind CSS 美化排版。
+版面要求：請確保輸出的 HTML 中，英文 Prompt 被包裹在帶有特定 ID (prompt1, prompt2, prompt3) 的 <span> 標籤內，並配有 copy 按鈕（可呼叫 window.copyToClipboard('prompt1') 等）。
+請參考以下高質感的 HTML 結構範例進行輸出：
+
+<div class="space-y-8">
+    <!-- 提案一 -->
+    <div class="bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+        <div class="bg-gradient-to-r from-rose-500 to-rose-600 px-6 py-4">
+            <h4 class="text-xl font-black text-white tracking-wide">提案一：【痛點共鳴與極度焦慮型】(高點擊首選)</h4>
+        </div>
+        <div class="p-6 md:p-8 space-y-6">
+            <div>
+                <span class="inline-block px-3 py-1 bg-rose-50 text-rose-700 text-xs font-bold rounded-full mb-2 border border-rose-100">顧問解析</span>
+                <p class="text-zinc-700 font-medium leading-relaxed">利用誇張的負面情緒表情，直接觸發觀眾的「損失規避」心理。適合搭配「致命錯誤」、「千萬別做」等痛點標題。</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 左側：視覺與文案 -->
+                <div class="space-y-4">
+                    <div class="bg-zinc-50 p-5 rounded-xl border border-zinc-100 h-full">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i class="fa-solid fa-object-group text-zinc-400"></i>
+                            <h5 class="font-bold text-zinc-900 text-sm">畫面構思 (Visual Concept)</h5>
+                        </div>
+                        <p class="text-sm text-zinc-600 leading-relaxed font-medium">一個專業的專家在畫面右側，雙手抱頭表現出極度懊惱與崩潰的表情。背景是滿江紅的下跌圖表。高對比度的紅色與深灰色調。左側留出大片 40% 的乾淨空間壓大字。</p>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="bg-amber-50/50 p-5 rounded-xl border border-amber-100/50 h-full flex flex-col justify-center items-center text-center">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i class="fa-solid fa-pen-nib text-amber-500"></i>
+                            <h5 class="font-bold text-amber-900 text-sm">縮圖文案建議 (Text Hook)</h5>
+                        </div>
+                        <div class="bg-black text-yellow-400 font-black text-3xl px-6 py-3 tracking-widest uppercase transform -rotate-2 border-4 border-yellow-400 shadow-[4px_4px_0_0_rgba(0,0,0,1)]">千萬別做！</div>
+                        <p class="text-[11px] text-amber-700 font-bold mt-4 tracking-wide opacity-80">※ 建議使用極粗黑體，加上黑色粗描邊，並放置於畫面左側空白處</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 下方：Prompt -->
+            <div class="pt-4 border-t border-zinc-100">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-wand-sparkles text-brand-500"></i>
+                        <h5 class="font-bold text-zinc-900 text-sm">4K 繪圖咒語 (AI Prompt)</h5>
+                    </div>
+                </div>
+                <div class="bg-zinc-900 p-5 rounded-xl text-emerald-400 font-mono text-sm leading-relaxed selection:bg-emerald-500 selection:text-white relative group border border-zinc-800 shadow-inner">
+                    <button onclick="window.copyToClipboard('prompt1')" class="absolute top-3 right-3 bg-zinc-700 hover:bg-zinc-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity shadow flex items-center gap-1.5 z-10"><i class="fa-solid fa-copy"></i> 複製咒語</button>
+                    <span id="prompt1" class="block pr-20">A YouTube thumbnail, a professional expert on the right side holding head in hands with an extremely frustrated and shocked expression. Background is blurred showing crashing red stock charts. High contrast, cinematic dramatic lighting, red and dark grey color palette. Leave 40% empty clean space on the left side. Ultra detailed, 8k resolution, hyper-realistic --ar 16:9 --v 6.0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 提案二 (依此類推，使用不同的顏色主題，如藍色系) -->
+    <!-- 提案三 (依此類推，使用不同的顏色主題，如紫色系) -->
+</div>
+`;
+
+            const userPrompt = `請為這個影片主題設計 3 個專業的縮圖戰略（包含構圖、極簡有力的文案、英文Prompt）：\n主題：「${topic}」\n要求：必須包含【痛點共鳴】、【權威結果】、【反差隱喻】三種不同的切入角度。`;
+
+            try {
+                const aiHtmlResponse = await callGeminiAPI(userPrompt, systemPrompt);
+                
+                const headerHtml = `
+                    <div class="mb-8">
+                        <h3 class="text-2xl font-black text-slate-900 mb-2 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center"><i class="fa-solid fa-wand-magic-sparkles text-brand-600 text-lg"></i></div>
+                            顧問級 4K 縮圖戰略方案
+                        </h3>
+                        <p class="text-slate-600 font-medium">針對主題 <strong class="text-slate-900 bg-slate-100 px-2 py-0.5 rounded">「${topic}」</strong>，TONY 顧問為您量身打造三種不同心理學維度的視覺戰略。請將左側的「縮圖文案 (Text Hook)」壓印在生成的圖片左側空白處，以達到最高點擊率！</p>
+                    </div>
+                `;
+                
+                text.innerHTML = headerHtml + aiHtmlResponse;
+            } catch (error) {
+                text.innerHTML = `
+                    <div class="bg-rose-50 border border-rose-200 text-rose-700 px-6 py-5 rounded-2xl flex items-start gap-4 shadow-sm">
+                        <div class="bg-white p-2 rounded-full shadow-sm"><i class="fa-solid fa-triangle-exclamation text-rose-600 text-xl"></i></div>
+                        <div>
+                            <strong class="block text-lg mb-1">AI 縮圖戰略生成失敗</strong>
+                            <p class="text-sm font-medium mb-3">${error.message}</p>
+                            <p class="text-xs text-rose-600 font-bold bg-rose-100 px-3 py-1.5 rounded-lg inline-block">💡 建議：請確認您輸入的 Gemini API Key 是否正確且具備有效額度。</p>
+                        </div>
+                    </div>`;
+            }
+        };
+
+        window.copyToClipboard = (elementId) => {
+            const text = document.getElementById(elementId).innerText;
+            
+            const fallbackCopy = () => {
+                let textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-999999px";
+                textArea.style.top = "-999999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    window.showToast('詠唱詞已成功複製到剪貼簿！', 'success');
+                } catch (err) {
+                    console.error('Fallback: Oops, unable to copy', err);
+                    window.showToast('複製失敗，請手動反白複製', 'error');
+                }
+                textArea.remove();
+            };
+
+            // 處理跨域 iFrame 限制與 Promise 錯誤
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text)
+                    .then(() => {
+                        window.showToast('詠唱詞已成功複製到剪貼簿！', 'success');
+                    })
+                    .catch((err) => {
+                        console.warn('Clipboard API 權限遭拒，啟用備用方案', err);
+                        fallbackCopy();
+                    });
+            } else {
+                fallbackCopy();
+            }
+        };
+
+        window.exportToWord = (elementId, filename) => {
+            const content = document.getElementById(elementId).innerHTML;
+            const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>AI 顧問報告</title></head><body>${content}</body></html>`;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+            a.download = filename; a.click();
+        };
+        
+        window.exportManualReport = () => {
+            const issue = document.getElementById('rep-issue').value;
+            const title = document.getElementById('rep-title').value;
+            const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>優化行動方案</title></head><body><h2>我的優化行動方案</h2><h3>核心問題</h3><p>${issue}</p><h3>採用的新標題</h3><p>${title}</p></body></html>`;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+            a.download = 'Action_Plan.doc'; a.click();
+        };
+    </script>
+</body>
+</html>
